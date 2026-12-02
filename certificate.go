@@ -121,7 +121,7 @@ func (c *Certificate) Hash() string {
 }
 
 // MarshalJSON stores lossless DER and the peer address rather than cached fields.
-func (c *Certificate) MarshalJSON() ([]byte, error) { return json.Marshal(c.Properties()) }
+func (c Certificate) MarshalJSON() ([]byte, error) { return json.Marshal(c.Properties()) }
 
 // UnmarshalJSON parses DER and only replaces the receiver on success.
 func (c *Certificate) UnmarshalJSON(data []byte) error {
@@ -140,8 +140,16 @@ func (c *Certificate) UnmarshalJSON(data []byte) error {
 // Issuer returns the issuer common name.
 func (c *Certificate) Issuer() string { return c.parsed.Issuer.CommonName }
 
-// Domain returns the subject common name, even when SANs exist.
-func (c *Certificate) Domain() string { return c.parsed.Subject.CommonName }
+// Domain returns the first subject common name, even when SANs exist.
+func (c *Certificate) Domain() string {
+	for _, attribute := range c.parsed.Subject.Names {
+		if attribute.Type.Equal(asn1.ObjectIdentifier{2, 5, 4, 3}) {
+			value, _ := attribute.Value.(string)
+			return value
+		}
+	}
+	return ""
+}
 
 // SerialNumber returns the decimal serial number.
 func (c *Certificate) SerialNumber() string { return c.parsed.SerialNumber.String() }
@@ -307,7 +315,7 @@ func (c *Certificate) ExpirationDate() time.Time { return c.parsed.NotAfter.UTC(
 
 // LifespanInDays returns whole 24-hour days, truncating toward zero.
 func (c *Certificate) LifespanInDays() int {
-	return int(c.parsed.NotAfter.Sub(c.parsed.NotBefore) / (24 * time.Hour))
+	return wholeDaysBetween(c.parsed.NotBefore, c.parsed.NotAfter)
 }
 
 // IsExpired reports whether expiration is strictly before now.
@@ -339,7 +347,18 @@ func (c *Certificate) DaysUntilExpirationDate() int { return c.DaysUntilExpirati
 
 // DaysUntilExpirationDateAt truncates signed 24-hour days toward zero.
 func (c *Certificate) DaysUntilExpirationDateAt(now time.Time) int {
-	return int(c.parsed.NotAfter.Sub(now) / (24 * time.Hour))
+	return wholeDaysBetween(now, c.parsed.NotAfter)
+}
+
+func wholeDaysBetween(start, end time.Time) int {
+	// time.Duration saturates at about 292 years, shorter than X.509 validity.
+	seconds := end.Unix() - start.Unix()
+	if seconds > 0 && end.Nanosecond() < start.Nanosecond() {
+		seconds--
+	} else if seconds < 0 && end.Nanosecond() > start.Nanosecond() {
+		seconds++
+	}
+	return int(seconds / 86400)
 }
 
 // IsSelfSigned compares issuer and subject common names, as PHP does.

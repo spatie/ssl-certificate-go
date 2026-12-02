@@ -166,6 +166,9 @@ func (c *Certificate) PublicKeyAlgorithm() string {
 	if c.parsed.PublicKeyAlgorithm == x509.ECDSA {
 		return "EC"
 	}
+	if c.parsed.PublicKeyAlgorithm == x509.UnknownPublicKeyAlgorithm {
+		return "Unknown"
+	}
 	return c.parsed.PublicKeyAlgorithm.String()
 }
 

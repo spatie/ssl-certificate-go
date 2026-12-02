@@ -183,6 +183,15 @@ func TestPHPFixture(t *testing.T) {
 	if c.Fingerprint() != "c02ca600c6e15026db5a5e3fe543f8e590e6c10a" || c.FingerprintSHA256() != "cc376a127fb9f9444e64b69038a6ca43503a43a1e085e508d939adbf1bfd17ce" {
 		t.Fatal("fingerprints differ from OpenSSL")
 	}
+	knownOID, _ := asn1.Marshal(asn1.ObjectIdentifier{1, 2, 840, 113549, 1, 1, 1})
+	unknownOID, _ := asn1.Marshal(asn1.ObjectIdentifier{1, 2, 840, 113549, 1, 1, 99})
+	unknown, err := sslcertificate.FromDER(bytes.Replace(c.DER(), knownOID, unknownOID, 1))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if unknown.PublicKeyAlgorithm() != "Unknown" || unknown.PublicKeySize() != 0 {
+		t.Fatal("unknown key algorithm must remain queryable")
+	}
 }
 
 func ExampleFromFile() {

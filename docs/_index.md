@@ -1,6 +1,6 @@
 ---
 title: v1
-slogan: {{description_quoted}}
-githubUrl: https://github.com/{{owner}}/{{repository}}
+slogan: "Query and validate SSL certificates in Go"
+githubUrl: https://github.com/spatie/ssl-certificate-go
 branch: main
 ---

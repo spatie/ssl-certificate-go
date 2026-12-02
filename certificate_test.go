@@ -113,6 +113,33 @@ func TestValidityBoundaries(t *testing.T) {
 	if c.DaysUntilExpirationDateAt(end.Add(-49*time.Hour)) != 2 || c.DaysUntilExpirationDateAt(end.Add(49*time.Hour)) != -2 || c.DaysUntilExpirationDateAt(end.Add(23*time.Hour)) != 0 {
 		t.Fatal("incorrect signed truncation")
 	}
+	if c.DaysUntilExpirationDateAt(end.Add(-24*time.Hour).Add(time.Nanosecond)) != 0 || c.DaysUntilExpirationDateAt(end.Add(24*time.Hour).Add(-time.Nanosecond)) != 0 {
+		t.Fatal("fractional days must truncate toward zero")
+	}
+}
+
+func TestLongValidityAndRepeatedCommonNames(t *testing.T) {
+	template := &x509.Certificate{
+		SerialNumber: big.NewInt(3),
+		NotBefore:    time.Date(2000, 1, 1, 0, 0, 0, 0, time.UTC),
+		NotAfter:     time.Date(2400, 1, 1, 0, 0, 0, 0, time.UTC),
+		Subject: pkix.Name{ExtraNames: []pkix.AttributeTypeAndValue{
+			{Type: asn1.ObjectIdentifier{2, 5, 4, 3}, Value: "first.example"},
+			{Type: asn1.ObjectIdentifier{2, 5, 4, 3}, Value: "second.example"},
+		}},
+	}
+	der, _ := issue(t, template, nil, nil)
+	c, err := sslcertificate.FromDER(der)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if c.Domain() != "first.example" {
+		t.Errorf("Domain = %s, want the first common name", c.Domain())
+	}
+	// A Gregorian 400-year cycle contains exactly 146097 days.
+	if c.LifespanInDays() != 146097 || c.DaysUntilExpirationDateAt(template.NotBefore) != 146097 {
+		t.Error("long validity must not saturate at time.Duration's limit")
+	}
 }
 
 func TestStorageAndOwnership(t *testing.T) {
@@ -130,6 +157,10 @@ func TestStorageAndOwnership(t *testing.T) {
 	var restored sslcertificate.Certificate
 	if err := json.Unmarshal(data, &restored); err != nil {
 		t.Fatal(err)
+	}
+	valueJSON, err := json.Marshal(restored)
+	if err != nil || !bytes.Equal(valueJSON, data) {
+		t.Fatalf("certificate values must serialize like pointers: %s, %v", valueJSON, err)
 	}
 	if !reflect.DeepEqual(restored.Properties(), c.Properties()) || restored.FingerprintSHA256() != c.FingerprintSHA256() {
 		t.Fatal("lossy storage")
@@ -182,6 +213,15 @@ func TestPHPFixture(t *testing.T) {
 	}
 	if c.Fingerprint() != "c02ca600c6e15026db5a5e3fe543f8e590e6c10a" || c.FingerprintSHA256() != "cc376a127fb9f9444e64b69038a6ca43503a43a1e085e508d939adbf1bfd17ce" {
 		t.Fatal("fingerprints differ from OpenSSL")
+	}
+	knownOID, _ := asn1.Marshal(asn1.ObjectIdentifier{1, 2, 840, 113549, 1, 1, 1})
+	unknownOID, _ := asn1.Marshal(asn1.ObjectIdentifier{1, 2, 840, 113549, 1, 1, 99})
+	unknown, err := sslcertificate.FromDER(bytes.Replace(c.DER(), knownOID, unknownOID, 1))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if unknown.PublicKeyAlgorithm() != "Unknown" || unknown.PublicKeySize() != 0 {
+		t.Fatal("unknown key algorithm must remain queryable")
 	}
 }
 

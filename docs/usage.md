@@ -41,7 +41,8 @@ certificate.Issuer() // "Let's Encrypt Authority X3"
 
 ### Getting the domain name
 
-Returns the primary domain name for the certificate.
+Returns the primary domain name for the certificate. If the subject has repeated
+common names, the first is used, matching PHP.
 
 ```go
 certificate.Domain() // "spatie.be"
@@ -120,7 +121,8 @@ certificate.ExpirationDate() // time.Time in UTC
 
 `LifespanInDays()` returns the whole 24-hour days between the validity dates.
 `DaysUntilExpirationDate()` returns signed whole days until expiration, truncating
-toward zero. For example, 49 hours in the past returns -2.
+toward zero. For example, 49 hours in the past returns -2. Long-lived certificates
+are not limited by `time.Duration`'s roughly 292-year range.
 
 ### Determining if the certificate is still valid
 

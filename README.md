@@ -4,20 +4,18 @@
 [![Tests](https://img.shields.io/github/actions/workflow/status/spatie/ssl-certificate-go/ci.yml?branch=main&style=flat-square)](https://github.com/spatie/ssl-certificate-go/actions/workflows/ci.yml)
 [![Go Reference](https://pkg.go.dev/badge/github.com/spatie/ssl-certificate-go.svg)](https://pkg.go.dev/github.com/spatie/ssl-certificate-go)
 
-Query and validate SSL certificates in Go
-
-Read X.509 certificate properties from a TLS server, a PEM string or a PEM/DER file.
+This package makes it easy to query the properties of an SSL certificate. You can fetch a certificate from a host, a certificate file or a string. Here's an example:
 
 ```go
 func inspect(ctx context.Context) error {
-    certificate, err := sslcertificate.ForHost(ctx, "spatie.be")
-    if err != nil {
-        return err
-    }
-    fmt.Println(certificate.IsValid(""))
-    fmt.Println(certificate.ExpirationDate())
-    fmt.Println(certificate.Issuer())
-    return nil
+	certificate, err := sslcertificate.ForHost(ctx, "spatie.be")
+	if err != nil {
+		return err
+	}
+	fmt.Println(certificate.IsValid(""))
+	fmt.Println(certificate.ExpirationDate())
+	fmt.Println(certificate.Issuer())
+	return nil
 }
 ```
 
@@ -43,27 +41,22 @@ go get github.com/spatie/ssl-certificate-go@v0.1.0
 import sslcertificate "github.com/spatie/ssl-certificate-go"
 
 func inspectFile() error {
-    certificate, err := sslcertificate.FromFile("certificate.pem")
-    if err != nil {
-        return err
-    }
-    fmt.Println(certificate.Domain())
-    fmt.Println(certificate.ExpirationDate())
-    fmt.Println(certificate.AppliesToURL("https://www.spatie.be"))
-    return nil
+	certificate, err := sslcertificate.FromFile("certificate.pem")
+	if err != nil {
+		return err
+	}
+	fmt.Println(certificate.Domain())
+	fmt.Println(certificate.ExpirationDate())
+	fmt.Println(certificate.AppliesToURL("https://www.spatie.be"))
+	return nil
 }
 ```
 
-`FromPEM` and `FromDER` accept byte slices. `ForHost` accepts a context and verifies
-the chain and peer name by default. To customize downloads, use `NewDownloader`
-and configure its port, connection IP, timeout, SNI, trust store, TLS configuration
-or `DialContext` function. No OpenSSL binary or CGO is needed.
+Use `FromPEM` to read a PEM string or `FromDER` for DER bytes. To customize the port, connection IP or trust store, use `NewDownloader`. See the [usage guide](docs/usage.md) for certificate properties and [downloading certificates](docs/downloading-certificates.md) for examples.
 
 ## Important notice
 
-`IsValid` only checks dates and optional domain coverage. It does not establish
-trust. Downloads verify trust separately. `IsSelfSigned` retains PHP's common-name
-comparison heuristic, not cryptographic signature verification.
+`IsValid` checks dates and optional domain coverage. It does not check whether a trusted authority signed the certificate. Downloads verify the chain and peer name by default.
 
 See the [documentation](https://spatie.be/docs/ssl-certificate-go/v1/introduction)
 for certificate queries, custom trust stores, chain downloads and differences

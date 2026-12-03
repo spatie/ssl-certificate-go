@@ -203,7 +203,7 @@ func loadRoots(file, directory string) (*x509.CertPool, error) {
 			}
 		}
 	}
-	if len(roots.Subjects()) == 0 {
+	if roots.Equal(x509.NewCertPool()) {
 		return nil, errors.New("empty CA trust store")
 	}
 	return roots, nil

@@ -5,6 +5,7 @@ package sslcertificate
 
 import (
 	"bytes"
+	//lint:ignore SA1019 DSA is needed to inspect legacy certificates, not generate keys.
 	"crypto/dsa"
 	"crypto/ecdsa"
 	"crypto/ed25519"

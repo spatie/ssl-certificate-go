@@ -68,7 +68,11 @@ from PHP.
 
 ```sh
 go test -race ./...
+go vet ./...
+staticcheck ./...
 ```
+
+Install Staticcheck with `go install honnef.co/go/tools/cmd/staticcheck@latest`. Tests use local TLS servers and generated certificate chains, without external network access.
 
 ## Changelog
 

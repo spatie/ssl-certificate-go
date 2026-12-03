@@ -9,14 +9,16 @@ Query and validate SSL certificates in Go
 Read X.509 certificate properties from a TLS server, a PEM string or a PEM/DER file.
 
 ```go
-certificate, err := sslcertificate.ForHost(ctx, "spatie.be")
-if err != nil {
-    return err
+func inspect(ctx context.Context) error {
+    certificate, err := sslcertificate.ForHost(ctx, "spatie.be")
+    if err != nil {
+        return err
+    }
+    fmt.Println(certificate.IsValid(""))
+    fmt.Println(certificate.ExpirationDate())
+    fmt.Println(certificate.Issuer())
+    return nil
 }
-
-certificate.IsValid("")
-certificate.ExpirationDate()
-certificate.Issuer()
 ```
 
 ## Support us
@@ -40,13 +42,16 @@ go get github.com/spatie/ssl-certificate-go@v0.1.0
 ```go
 import sslcertificate "github.com/spatie/ssl-certificate-go"
 
-certificate, err := sslcertificate.FromFile("certificate.pem")
-if err != nil {
-    return err
+func inspectFile() error {
+    certificate, err := sslcertificate.FromFile("certificate.pem")
+    if err != nil {
+        return err
+    }
+    fmt.Println(certificate.Domain())
+    fmt.Println(certificate.ExpirationDate())
+    fmt.Println(certificate.AppliesToURL("https://www.spatie.be"))
+    return nil
 }
-fmt.Println(certificate.Domain())
-fmt.Println(certificate.ExpirationDate())
-fmt.Println(certificate.AppliesToURL("https://www.spatie.be"))
 ```
 
 `FromPEM` and `FromDER` accept byte slices. `ForHost` accepts a context and verifies

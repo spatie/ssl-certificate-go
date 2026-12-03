@@ -6,16 +6,17 @@ weight: 4
 You can create a certificate with this constructor:
 
 ```go
-certificate, err := sslcertificate.ForHost(ctx, "spatie.be")
-if err != nil {
-    return err
+func fetch(ctx context.Context) (*sslcertificate.Certificate, error) {
+    return sslcertificate.ForHost(ctx, "spatie.be")
 }
 ```
 
 You can pass the port with the same constructor:
 
 ```go
-certificate, err := sslcertificate.ForHost(ctx, "spatie.be:8443")
+func fetchOnPort(ctx context.Context) (*sslcertificate.Certificate, error) {
+    return sslcertificate.ForHost(ctx, "spatie.be:8443")
+}
 ```
 
 Configure a downloader to specify a port or check the certificate on a different
@@ -23,10 +24,12 @@ IP address. IPv4 and IPv6 are supported. The host name still controls SNI and
 peer name verification.
 
 ```go
-downloader := sslcertificate.NewDownloader()
-downloader.Port = 8443
-downloader.IPAddress = "192.0.2.1"
-certificate, err := downloader.ForHost(ctx, "spatie.be")
+func fetchFromIP(ctx context.Context) (*sslcertificate.Certificate, error) {
+    downloader := sslcertificate.NewDownloader()
+    downloader.Port = 8443
+    downloader.IPAddress = "192.0.2.1"
+    return downloader.ForHost(ctx, "spatie.be")
+}
 ```
 
 For files or in-memory data, use `FromFile(path)`, `FromPEM(data)` or `FromDER(data)`.
@@ -175,8 +178,9 @@ Expiration must be strictly before the current time.
 In Go, use a typed `Properties` value instead of a PHP array:
 
 ```go
-properties := certificate.Properties()
-restored, err := sslcertificate.FromProperties(properties)
+func copyCertificate(certificate *sslcertificate.Certificate) (*sslcertificate.Certificate, error) {
+    return sslcertificate.FromProperties(certificate.Properties())
+}
 ```
 
 Properties retain DER and the optional remote socket address. JSON encoding stores
@@ -184,13 +188,16 @@ DER as base64. Both the properties and certificate support `encoding/json`.
 Decoding parses the DER again rather than trusting cached metadata.
 
 ```go
-data, err := json.Marshal(certificate)
-if err != nil {
-    return err
-}
-var restored sslcertificate.Certificate
-if err := json.Unmarshal(data, &restored); err != nil {
-    return err
+func copyViaJSON(certificate *sslcertificate.Certificate) (*sslcertificate.Certificate, error) {
+    data, err := json.Marshal(certificate)
+    if err != nil {
+        return nil, err
+    }
+    var restored sslcertificate.Certificate
+    if err := json.Unmarshal(data, &restored); err != nil {
+        return nil, err
+    }
+    return &restored, nil
 }
 ```
 

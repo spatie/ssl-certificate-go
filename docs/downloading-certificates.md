@@ -9,10 +9,12 @@ If you want to download certificates even if they are invalid, for example if
 they are expired, turn off verification explicitly:
 
 ```go
-downloader := sslcertificate.NewDownloader()
-downloader.VerifyPeer = false
-downloader.VerifyPeerName = false
-certificate, err := downloader.ForHost(ctx, "expired.badssl.com")
+func fetchInvalid(ctx context.Context) (*sslcertificate.Certificate, error) {
+    downloader := sslcertificate.NewDownloader()
+    downloader.VerifyPeer = false
+    downloader.VerifyPeerName = false
+    return downloader.ForHost(ctx, "expired.badssl.com")
+}
 ```
 
 Only do this to inspect invalid certificates, never to authenticate a server.
@@ -30,9 +32,11 @@ By default the peer is verified against the CA bundle of your system. You can
 verify it against your own bundle of trusted root certificates instead.
 
 ```go
-downloader := sslcertificate.NewDownloader()
-downloader.CAFile = "/path/to/cacert.pem"
-certificate, err := downloader.ForHost(ctx, "spatie.be")
+func fetchWithCAFile(ctx context.Context) (*sslcertificate.Certificate, error) {
+    downloader := sslcertificate.NewDownloader()
+    downloader.CAFile = "/path/to/cacert.pem"
+    return downloader.ForHost(ctx, "spatie.be")
+}
 ```
 
 This replaces the system roots. An unreadable bundle, a file without usable PEM
@@ -46,9 +50,11 @@ Set `CAPath` to a directory prepared with `openssl rehash /path/to/certs` or
 loaded eagerly. Symlinks are supported. Other entries are ignored.
 
 ```go
-downloader := sslcertificate.NewDownloader()
-downloader.CAPath = "/path/to/certs"
-certificate, err := downloader.ForHost(ctx, "spatie.be")
+func fetchWithCAPath(ctx context.Context) (*sslcertificate.Certificate, error) {
+    downloader := sslcertificate.NewDownloader()
+    downloader.CAPath = "/path/to/certs"
+    return downloader.ForHost(ctx, "spatie.be")
+}
 ```
 
 You can combine `CAFile` and `CAPath`. Both sources are trusted, replacing system
@@ -82,12 +88,14 @@ Use a `net.Dialer` for binding, keep-alive and socket controls instead of PHP's
 socket option array. You can replace the entire dial function.
 
 ```go
-dialer := &net.Dialer{
-    LocalAddr: &net.TCPAddr{IP: net.ParseIP("0.0.0.0")},
+func fetchWithDialer(ctx context.Context) (*sslcertificate.Certificate, error) {
+    dialer := &net.Dialer{
+        LocalAddr: &net.TCPAddr{IP: net.ParseIP("0.0.0.0")},
+    }
+    downloader := sslcertificate.NewDownloader()
+    downloader.DialContext = dialer.DialContext
+    return downloader.ForHost(ctx, "spatie.be")
 }
-downloader := sslcertificate.NewDownloader()
-downloader.DialContext = dialer.DialContext
-certificate, err := downloader.ForHost(ctx, "spatie.be")
 ```
 
 `TLSConfig` accepts a `*tls.Config` for protocol versions, cipher settings,

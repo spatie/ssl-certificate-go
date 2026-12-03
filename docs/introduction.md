@@ -7,11 +7,14 @@ This package makes it easy to query the properties on an SSL certificate. Fetch 
 certificate from a TLS server, a PEM string or a PEM/DER file.
 
 ```go
-certificate, err := sslcertificate.ForHost(ctx, "spatie.be")
-if err != nil {
-    return err
+func inspect(ctx context.Context) error {
+    certificate, err := sslcertificate.ForHost(ctx, "spatie.be")
+    if err != nil {
+        return err
+    }
+    fmt.Println(certificate.ExpirationDate())
+    return nil
 }
-fmt.Println(certificate.ExpirationDate())
 ```
 
 Start with [installation and setup](installation-and-setup), then read
